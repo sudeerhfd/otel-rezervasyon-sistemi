@@ -147,7 +147,7 @@ Tarayıcıdan `http://localhost:8080` adresine gidin.
 | **Müşteri 1** | `ahmet` | `MUS-1001` | `123456` |
 | **Müşteri 2** | `zeynep` | `MUS-1002` | `123456` |
 
-> Demo şifreleri yalnızca sunum içindir; gerçek kullanımda değiştirin.
+> Demo şifreleri yalnızca sunum içindir; gerçek kullanımda değiştirilebilir.
 
 ---
 
