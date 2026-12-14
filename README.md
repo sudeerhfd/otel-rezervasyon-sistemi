@@ -159,4 +159,6 @@ Tarayıcıdan `http://localhost:8080` adresine gidin.
 | Ad Soyad | GitHub Profili |
 | :--- | :--- |
 | Sude Naz Çolak | https://github.com/sudeerhfd |
+| Feyza Nur Erbaş | https://github.com/Feyza-swe |
+| Dilan Çelik | https://github.com/Dilan-celik |
 
