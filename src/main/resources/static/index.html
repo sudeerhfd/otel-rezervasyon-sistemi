@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KLU Grand Palace Hotel</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+
+<header class="topbar">
+    <div class="container topbar-inner">
+        <div class="brand">
+            <div>
+                <h1 id="hotel-name">KLU Grand Palace Hotel</h1>
+                <small id="hotel-rules-banner">Check-In: 14:00 • Check-Out: 12:00 • İptal: Check-In'den en az 6 saat önce • TRY</small>
+            </div>
+        </div>
+        <nav id="nav-actions" class="nav-actions"></nav>
+    </div>
+</header>
+
+<main class="container main-content">
+    <!-- Ziyaretci / Giris / Kayit Ekrani -->
+    <section id="public-view" class="view">
+        <div class="hero-card">
+            <div class="hero-text">
+                <h2>Konforlu Konaklama, Akıllı Rezervasyon Yönetimi</h2>
+                <p>Tarih aralığı ve oda tipine göre müsait odaları anında sorgulayın, ek hizmetlerle rezervasyonunuzu özelleştirin ve konaklamalarınızı takip edin.</p>
+            </div>
+            <div class="auth-panel card">
+                <div class="tabs">
+                    <button type="button" class="tab-btn active" data-auth-tab="login">Giriş Yap</button>
+                    <button type="button" class="tab-btn" data-auth-tab="register">Müşteri Kayıt</button>
+                </div>
+
+                <form id="login-form" class="form-stack">
+                    <label>Kullanıcı Adı / E-posta / Müşteri veya Personel No
+                        <input type="text" id="login-kimlik" required placeholder="Kullanıcı adı, e-posta veya kullanıcı numarası">
+                    </label>
+                    <label>Şifre
+                        <input type="password" id="login-sifre" required placeholder="••••••">
+                    </label>
+                    <button type="submit" class="btn btn-primary">Sisteme Giriş Yap</button>
+                </form>
+
+                <form id="register-form" class="form-stack hidden">
+                    <div class="grid-2">
+                        <label>Ad <input type="text" id="reg-ad" required></label>
+                        <label>Soyad <input type="text" id="reg-soyad" required></label>
+                    </div>
+                    <div class="grid-2">
+                        <label>E-posta <input type="email" id="reg-eposta" required></label>
+                        <label>Telefon <input type="text" id="reg-telefon" required placeholder="05xx..."></label>
+                    </div>
+                    <div class="grid-2">
+                        <label>Kullanıcı Adı <input type="text" id="reg-kullaniciAdi" required></label>
+                        <label>Şifre (min 6) <input type="password" id="reg-sifre" minlength="6" required></label>
+                    </div>
+                    <label>Adres <input type="text" id="reg-adres" placeholder="İl / İlçe"></label>
+                    <button type="submit" class="btn btn-primary">Kayıt Ol ve Giriş Yap</button>
+                </form>
+            </div>
+        </div>
+
+        <section class="card search-card">
+            <h3>Müsait Oda Arama</h3>
+            <form id="public-search-form" class="search-grid">
+                <label>Giriş Tarihi <input type="date" id="pub-giris" required></label>
+                <label>Çıkış Tarihi <input type="date" id="pub-cikis" required></label>
+                <label>Kişi Sayısı <input type="number" id="pub-kisi" min="1" max="10" value="2" required></label>
+                <label>Oda Tipi
+                    <select id="pub-tip">
+                        <option value="">Tümü</option>
+                        <option value="STANDART">Standart</option>
+                        <option value="DELUXE">Deluxe</option>
+                        <option value="SUIT">Suit</option>
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-primary align-end">Müsait Odaları Ara</button>
+                <button type="button" class="btn btn-outline align-end" id="pub-search-reset">Filtreyi Sıfırla</button>
+            </form>
+            <div id="public-rooms-grid" class="rooms-grid"></div>
+        </section>
+    </section>
+
+    <!-- Musteri Paneli -->
+    <section id="customer-view" class="view hidden">
+        <div class="subnav" id="customer-tabs">
+            <button class="subnav-btn active" data-ctab="search">Müsait Oda Ara & Rezervasyon</button>
+            <button class="subnav-btn" data-ctab="reservations">Rezervasyonlarım</button>
+            <button class="subnav-btn" data-ctab="history">Geçmiş Konaklamalarım</button>
+            <button class="subnav-btn" data-ctab="notifications">Bildirimlerim <span id="notif-badge" class="badge-count hidden">0</span></button>
+            <button class="subnav-btn" data-ctab="profile">Profil & Şifre</button>
+        </div>
+
+        <div id="ctab-search" class="ctab-panel">
+            <div class="card">
+                <h3>Müsait Oda Sorgula</h3>
+                <form id="cust-search-form" class="search-grid">
+                    <label>Giriş Tarihi <input type="date" id="cust-giris" required></label>
+                    <label>Çıkış Tarihi <input type="date" id="cust-cikis" required></label>
+                    <label>Kişi Sayısı <input type="number" id="cust-kisi" min="1" max="10" value="2" required></label>
+                    <label>Oda Tipi
+                        <select id="cust-tip">
+                            <option value="">Tümü</option>
+                            <option value="STANDART">Standart</option>
+                            <option value="DELUXE">Deluxe</option>
+                            <option value="SUIT">Suit</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="btn btn-primary align-end">Odaları Listele</button>
+                    <button type="button" class="btn btn-outline align-end" id="cust-search-reset">Filtreyi Sıfırla</button>
+                </form>
+                <div id="cust-rooms-grid" class="rooms-grid"></div>
+            </div>
+        </div>
+
+        <div id="ctab-reservations" class="ctab-panel hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Rezervasyonlarım</h3>
+                </div>
+                <div id="cust-cancel-rule-banner" class="info-box" style="margin-bottom:14px;">
+                    <strong>İptal ve Otomatik İade Kuralı:</strong> Rezervasyonlar, check-in saatinden (14:00) en az <strong>6 saat önce</strong> iptal edilebilir; daha az süre kalmışsa iptal edilemez. Ödemesi yapılmış bir rezervasyon iptal edildiğinde ücret otomatik olarak iade edilir.
+                </div>
+                <div id="cust-reservations-list" class="table-wrap"></div>
+            </div>
+        </div>
+
+        <div id="ctab-history" class="ctab-panel hidden">
+            <div class="card">
+                <h3>Geçmiş Konaklamalarım</h3>
+                <div id="cust-history-list" class="table-wrap"></div>
+            </div>
+        </div>
+
+        <div id="ctab-notifications" class="ctab-panel hidden">
+            <div class="card">
+                <h3>Sistem Bildirimlerim (Observer)</h3>
+                <div id="cust-notifications-list" class="notif-list"></div>
+            </div>
+        </div>
+
+        <div id="ctab-profile" class="ctab-panel hidden">
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Profil ve İletişim Bilgilerim</h3>
+                    <form id="profile-form" class="form-stack">
+                        <label>Müşteri Numarası <input type="text" id="prof-no" disabled></label>
+                        <div class="grid-2">
+                            <label>Ad <input type="text" id="prof-ad" required></label>
+                            <label>Soyad <input type="text" id="prof-soyad" required></label>
+                        </div>
+                        <label>E-posta <input type="email" id="prof-eposta" required></label>
+                        <label>Telefon <input type="text" id="prof-telefon" required></label>
+                        <label>Adres <input type="text" id="prof-adres"></label>
+                        <button type="submit" class="btn btn-primary">Bilgileri Güncelle</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h3>Şifre Değiştir</h3>
+                    <form id="password-form" class="form-stack">
+                        <label>Mevcut Şifre <input type="password" id="pwd-mevcut" required></label>
+                        <label>Yeni Şifre (en az 6 karakter) <input type="password" id="pwd-yeni" minlength="6" required></label>
+                        <button type="submit" class="btn btn-primary">Şifreyi Güncelle</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Personel Paneli -->
+    <section id="staff-view" class="view hidden">
+        <div id="staff-stats" class="stats-grid"></div>
+
+        <div class="subnav" id="staff-tabs">
+            <button class="subnav-btn active" data-stab="reservations">Rezervasyon & Check-In/Out</button>
+            <button class="subnav-btn" data-stab="rooms">Oda Yönetimi</button>
+            <button class="subnav-btn" data-stab="customers">Müşteriler</button>
+            <button class="subnav-btn" data-stab="payments">Ödeme Kayıtları</button>
+            <button class="subnav-btn" data-stab="logs">İşlem Logları (Observer)</button>
+        </div>
+
+        <div id="stab-reservations" class="stab-panel">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Rezervasyon Listesi ve İşlemler</h3>
+                    <button class="btn btn-primary btn-sm" onclick="acPersonelRezervasyonModal()">+ Müşteri Adına Rezervasyon</button>
+                </div>
+                <form id="staff-rez-filter" class="filter-bar">
+                    <input type="date" id="f-rez-baslangic" title="Başlangıç Tarihi">
+                    <input type="date" id="f-rez-bitis" title="Bitiş Tarihi">
+                    <input type="text" id="f-rez-musteri" placeholder="Müşteri adı / no">
+                    <input type="text" id="f-rez-oda" placeholder="Oda no">
+                    <select id="f-rez-tip">
+                        <option value="">Tüm Oda Tipleri</option>
+                        <option value="STANDART">Standart</option>
+                        <option value="DELUXE">Deluxe</option>
+                        <option value="SUIT">Suit</option>
+                    </select>
+                    <select id="f-rez-durum">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="ONAYLANDI">Onaylandı</option>
+                        <option value="KONAKLAMADA">Konaklamada</option>
+                        <option value="TAMAMLANDI">Tamamlandı</option>
+                        <option value="IPTAL_EDILDI">İptal Edildi</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline btn-sm">Filtrele</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="staff-rez-reset">Filtreyi Sıfırla</button>
+                </form>
+                <div id="staff-reservations-list" class="table-wrap"></div>
+            </div>
+        </div>
+
+        <div id="stab-rooms" class="stab-panel hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Oda Envanteri ve Durumları</h3>
+                    <button class="btn btn-primary btn-sm" onclick="acYeniOdaModal()">+ Yeni Oda Ekle</button>
+                </div>
+                <form id="staff-room-filter" class="filter-bar">
+                    <input type="text" id="f-oda-no" placeholder="Oda no ara">
+                    <select id="f-oda-tip">
+                        <option value="">Tüm Tipler</option>
+                        <option value="STANDART">Standart</option>
+                        <option value="DELUXE">Deluxe</option>
+                        <option value="SUIT">Suit</option>
+                    </select>
+                    <input type="number" id="f-oda-kapasite" min="1" placeholder="Min kapasite">
+                    <select id="f-oda-durum">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="MUSAIT">Müsait</option>
+                        <option value="REZERVE">Rezerve</option>
+                        <option value="DOLU">Dolu</option>
+                        <option value="TEMIZLIKTE">Temizlikte</option>
+                        <option value="BAKIMDA">Bakımda</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline btn-sm">Ara / Filtrele</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="staff-room-reset">Filtreyi Sıfırla</button>
+                </form>
+                <div id="staff-rooms-list" class="table-wrap"></div>
+            </div>
+        </div>
+
+        <div id="stab-customers" class="stab-panel hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Müşteri Kayıtları</h3>
+                    <button class="btn btn-primary btn-sm" onclick="acYeniMusteriModal()">+ Yeni Müşteri Ekle</button>
+                </div>
+                <form id="staff-cust-filter" class="filter-bar">
+                    <input type="text" id="f-cust-q" placeholder="Ad, soyad, telefon veya müşteri no...">
+                    <button type="submit" class="btn btn-outline btn-sm">Ara</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="staff-cust-reset">Filtreyi Sıfırla</button>
+                </form>
+                <div id="staff-customers-list" class="table-wrap"></div>
+            </div>
+        </div>
+
+        <div id="stab-payments" class="stab-panel hidden">
+            <div class="card">
+                <h3>Ödeme Kayıtları</h3>
+                <div id="staff-payments-list" class="table-wrap"></div>
+            </div>
+        </div>
+
+        <div id="stab-logs" class="stab-panel hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Sistem İşlem Logları (Observer Deseni)</h3>
+                </div>
+                <div id="staff-logs-list" class="table-wrap"></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Ortak Modal -->
+<div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modal-title">Detay</h3>
+            <button type="button" class="modal-close" onclick="kapatModal()">&times;</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
