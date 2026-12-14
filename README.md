@@ -143,7 +143,7 @@ Tarayıcıdan `http://localhost:8080` adresine gidin.
 | **MUHASEBE** | `muhasebe` | `DEMO-3` | `Demo#muhasebe2026` |
 | **KAT_GOREVLISI** | `katgorevlisi` | `DEMO-4` | `Demo#katgorevlisi2026` |
 | **RESEPSIYONIST** | `personel1` | `PRS-101` | `Klu#Resepsiyon2026!` |
-| **ADMIN** (eski veritabanında RESEPSIYONIST) | `yonetici` | `PRS-102` | `Klu#Mudur2026!` |
+| **ADMIN** | `yonetici` | `PRS-102` | `Klu#Mudur2026!` |
 | **Müşteri 1** | `ahmet` | `MUS-1001` | `123456` |
 | **Müşteri 2** | `zeynep` | `MUS-1002` | `123456` |
 
