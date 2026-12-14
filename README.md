@@ -153,7 +153,7 @@ Tarayıcıdan `http://localhost:8080` adresine gidin.
 
 ## 8. Ekip Üyeleri
 
-**GitHub Deposu:** `https://github.com/<kullanici-adi>/otel-rezervasyon-sistemi` *(depo bağlantınızı buraya yazın)*
+**GitHub Deposu:** `https://github.com/<kullanici-adi>/otel-rezervasyon-sistemi` 
 
 
 | Ad Soyad | GitHub Profili |
