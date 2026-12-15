@@ -438,7 +438,7 @@ sequenceDiagram
     actor M as Musteri (Web UI)
     participant RC as RezervasyonController
     participant RS as RezervasyonService
-    participant OR as OdaRepository
+    participant ODR as OdaRepository
     participant RR as RezervasyonRepository
     participant FS as FiyatStratejiSecici
     participant RB as RezervasyonBuilder
@@ -446,22 +446,22 @@ sequenceDiagram
     participant OD as OdaDurumObserver
     participant BO as BildirimObserver
 
-    M->>RC: POST /api/rezervasyonlar (JWT + Istek)
+    M->>RC: POST /api/rezervasyonlar (JWT ve Istek)
     RC->>RS: musteriRezervasyonOlustur(musteriId, istek)
-    RS->>OR: findByIdForUpdate(odaId) (PESSIMISTIC_WRITE kilidi)
-    OR-->>RS: BaseRoom (satir kilitli)
-    RS->>RS: tarihVeKapasiteDogrula (cikis > giris, gecmis tarih yok, kisi <= kapasite, oda bakimda degil)
+    RS->>ODR: findByIdForUpdate(odaId) (PESSIMISTIC_WRITE kilidi)
+    ODR-->>RS: BaseRoom (satir kilitli)
+    RS->>RS: tarihVeKapasiteDogrula (tarih, kapasite ve oda durumu)
     RS->>RR: cakisanRezervasyonVarMi(odaId, giris, cikis)
     RR-->>RS: false (cakisma yok)
     RS->>FS: otomatikSec(giris, cikis)
     FS-->>RS: FiyatlandirmaStratejisi (Singleton esik degeri ile)
-    RS->>RB: build() (Strategy + Decorator dogrulamalari)
+    RS->>RB: build() (Strategy ve Decorator dogrulamalari)
     RB-->>RS: Rezervasyon nesnesi
     RS->>RR: save(rezervasyon)
     RR-->>RS: Kaydedilen Rezervasyon
     RS->>OY: olayYayinla(OLUSTURULDU)
-    OY->>OD: olayGerceklesti() -> Oda durumu REZERVE
-    OY->>BO: olayGerceklesti() -> Musteriye Bildirim kaydet
+    OY->>OD: olayGerceklesti() - Oda durumu REZERVE
+    OY->>BO: olayGerceklesti() - Musteriye Bildirim kaydet
     RS-->>RC: RezervasyonYaniti
     RC-->>M: 201 Created (Rezervasyon Kodu ve Tutar)
 ```
@@ -477,24 +477,24 @@ sequenceDiagram
     participant OS as OdemeService
     participant RS as RezervasyonService
     participant RR as RezervasyonRepository
-    participant OR as OdemeRepository
+    participant ODM as OdemeRepository
     participant OY as RezervasyonOlayYoneticisi
 
-    M->>OC: POST /api/odemeler/kart (JWT + kart bilgisi, tutar YOK)
-    OC->>OC: @Valid (kart no 16 hane, AA/YY, CVV 3 hane) -> hatada 400
+    M->>OC: POST /api/odemeler/kart (JWT ve kart bilgisi)
+    OC->>OC: @Valid dogrulama (16 hane kart, AA/YY, CVV - hatada 400)
     OC->>OS: kartlaOde(istek, caller)
-    Note over OS: @Transactional baslar
+    Note over OS: Transaction baslar
     OS->>RS: rezervasyonBulKilitli(rezervasyonId)
     RS->>RR: findByIdForUpdate(id) (PESSIMISTIC_WRITE kilidi)
-    RR-->>RS: Rezervasyon (satir kilitli; es zamanli odemeler burada bekler)
-    OS->>OS: Sahiplik kontrolu (baska musteri -> 403)
-    OS->>OS: Son kullanma kontrolu (gecmis ay -> 400)
-    OS->>OR: findByRezervasyonIdOrderByIslemTarihiDesc(id) (kilitten SONRA)
-    OR-->>OS: Mevcut odemeler (iade edilenler haric toplanir)
-    OS->>OS: kalan = toplamTutar - odenen (iptal -> 400, kalan <= 0 -> 400)
-    OS->>OR: save(Odeme: tutar = kalan, KREDI_KARTI)
+    RR-->>RS: Rezervasyon (satir kilitli, es zamanli odemeler bekler)
+    OS->>OS: Sahiplik kontrolu (baska musteri ise 403)
+    OS->>OS: Son kullanma kontrolu (gecmis ay ise 400)
+    OS->>ODM: findByRezervasyonIdOrderByIslemTarihiDesc(id)
+    ODM-->>OS: Mevcut odemeler (iade edilenler haric toplanir)
+    OS->>OS: kalan = toplamTutar - odenen (iptal veya borc yoksa 400)
+    OS->>ODM: save(Odeme tutar=kalan, KREDI_KARTI)
     OS->>OY: olayYayinla(ODEME_ALINDI)
-    Note over OS: commit -> kilit birakilir
+    Note over OS: Commit ve kilit birakilir
     OS-->>OC: OdemeYaniti
     OC-->>M: 201 Created
 ```
