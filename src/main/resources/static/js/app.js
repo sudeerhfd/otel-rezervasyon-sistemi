@@ -134,8 +134,19 @@ function oturumKaydet(girisYaniti) {
 function cikisYap() {
     state.token = null;
     state.user = null;
+    state.roomsCache = [];
+    state.lastLoadedRooms = [];
+    state.customersCache = [];
+    state.paymentsCache = [];
+    state.staffReservationsCache = [];
+    state.customerReservationsCache = [];
     localStorage.removeItem('otel_token');
     localStorage.removeItem('otel_user');
+    ['staff-stats', 'staff-reservations-list', 'staff-rooms-list', 'staff-customers-list', 'staff-payments-list', 'staff-logs-list']
+        .forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = '';
+        });
     gorunumuGuncelle();
     toast('Oturum kapatıldı.');
 }
@@ -179,6 +190,10 @@ async function gorunumuGuncelle() {
             MUHASEBE: ['payments', 'reservations'],
             KAT_GOREVLISI: ['rooms']
         }[state.user.rol] || [];
+        const staffStats = document.getElementById('staff-stats');
+        if (staffStats && !izinli('ADMIN', 'RESEPSIYONIST', 'KAT_GOREVLISI')) {
+            staffStats.innerHTML = '';
+        }
         document.querySelectorAll('#staff-tabs .subnav-btn').forEach(b => b.classList.toggle('hidden', !sekmeler.includes(b.dataset.stab)));
         document.querySelector(`#staff-tabs [data-stab="${sekmeler[0]}"]`)?.click();
         document.querySelectorAll('[onclick="acYeniOdaModal()"]').forEach(b => b.classList.toggle('hidden', !izinli('ADMIN')));
@@ -686,6 +701,22 @@ async function yuklePersonelOdalar() {
 
 const izinli = (...roller) => roller.includes(state.user?.rol);
 
+async function personelVerileriniYenile({
+    rezervasyonlar = false,
+    odalar = false,
+    musteriler = false,
+    odemeler = false,
+    loglar = false
+} = {}) {
+    const gorevler = [];
+    if (rezervasyonlar && izinli('ADMIN', 'RESEPSIYONIST', 'MUHASEBE')) gorevler.push(yuklePersonelRezervasyonlar());
+    if (odalar && izinli('ADMIN', 'RESEPSIYONIST', 'KAT_GOREVLISI')) gorevler.push(yuklePersonelOdalar());
+    if (musteriler && izinli('ADMIN', 'RESEPSIYONIST')) gorevler.push(yuklePersonelMusteriler());
+    if (odemeler && izinli('ADMIN', 'MUHASEBE')) gorevler.push(yuklePersonelOdemeler());
+    if (loglar && izinli('ADMIN')) gorevler.push(yukleIslemLoglari());
+    await Promise.all(gorevler);
+}
+
 function istatistikCiz() {
     const odalar = state.roomsCache || [];
     const say = d => odalar.filter(o => o.durum === d).length;
@@ -886,12 +917,7 @@ async function rezAksiyon(id, aksiyon) {
     try {
         await api(`/api/rezervasyonlar/${id}/${aksiyon}`, { method: 'POST' });
         toast(`İşlem tamamlandı (${aksiyon}).`);
-        await Promise.all([
-            yuklePersonelRezervasyonlar(),
-            yuklePersonelOdalar(),
-            yuklePersonelMusteriler(),
-            yukleIslemLoglari()
-        ]);
+        await personelVerileriniYenile({ rezervasyonlar: true, odalar: true, musteriler: true, loglar: true });
     } catch (err) {
         toast(err.message, true);
     }
@@ -946,12 +972,7 @@ async function rezervasyonIptal(id) {
         if (state.user.rol === 'MUSTERI') {
             await Promise.all([yukleMusteriRezervasyonlari(), custOdaAra(), yukleBildirimler()]);
         } else {
-            await Promise.all([
-                yuklePersonelRezervasyonlar(),
-                yuklePersonelOdalar(),
-                yuklePersonelOdemeler(),
-                yukleIslemLoglari()
-            ]);
+            await personelVerileriniYenile({ rezervasyonlar: true, odalar: true, odemeler: true, loglar: true });
         }
     } catch (err) {
         toast(err.message, true);
@@ -1009,7 +1030,7 @@ function acOdemeModal(rezervasyonId, kod, kalanTutar) {
                     <option value="HAVALE_EFT">Havale / EFT</option>
                 </select>
             </label>
-            <label>Açıklama <input type="text" id="pay-aciklama" value="Resepsiyon tahsilatı"></label>
+            <label>Açıklama <input type="text" id="pay-aciklama" value="${state.user?.rol === 'MUHASEBE' ? 'Muhasebe tahsilatı' : 'Resepsiyon tahsilatı'}"></label>
             <button type="submit" class="btn btn-success">Ödemeyi Kaydet</button>
         </form>
     `);
@@ -1027,7 +1048,7 @@ function acOdemeModal(rezervasyonId, kod, kalanTutar) {
             });
             kapatModal();
             toast('Ödeme kaydedildi.');
-            await Promise.all([yuklePersonelRezervasyonlar(), yuklePersonelOdemeler(), yukleIslemLoglari()]);
+            await personelVerileriniYenile({ rezervasyonlar: true, odemeler: true, loglar: true });
         } catch (err) {
             toast(err.message, true);
         }
@@ -1117,7 +1138,7 @@ function acPersonelRezervasyonModal() {
             });
             kapatModal();
             toast(`Rezervasyon oluşturuldu: ${rez.rezervasyonKodu}`);
-            await Promise.all([yuklePersonelRezervasyonlar(), yuklePersonelOdalar(), yukleIslemLoglari()]);
+            await personelVerileriniYenile({ rezervasyonlar: true, odalar: true, loglar: true });
         } catch (err) {
             toast(err.message, true);
         }
@@ -1267,7 +1288,7 @@ async function odemeIadeEt(odemeId, modalRezId = null, aciklama = '') {
         await api(`/api/odemeler/${odemeId}/iade${qs}`, { method: 'POST' });
         kapatModal();
         toast('Ödeme iade edildi.');
-        await Promise.all([yuklePersonelRezervasyonlar(), yuklePersonelOdemeler(), yukleIslemLoglari()]);
+        await personelVerileriniYenile({ rezervasyonlar: true, odemeler: true, loglar: true });
         if (modalRezId) {
             await rezervasyonDetayGoster(modalRezId);
         }

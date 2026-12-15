@@ -1123,6 +1123,7 @@ class OtelApiEntegrasyonTest {
     @Test
     void rolYetkileri() throws Exception {
         String[][] yasak = {{"RESEPSIYONIST", "/api/personeller"}, {"MUHASEBE", "/api/personeller"},
+                {"MUHASEBE", "/api/sistem/loglar"}, {"RESEPSIYONIST", "/api/sistem/loglar"},
                 {"KAT_GOREVLISI", "/api/odemeler"}, {"KAT_GOREVLISI", "/api/rezervasyonlar"},
                 {"KAT_GOREVLISI", "/api/musteriler"}};
         for (String[] y : yasak) {
@@ -1130,5 +1131,84 @@ class OtelApiEntegrasyonTest {
                     .user("u").roles(y[0]))).andExpect(status().isForbidden());
         }
         mockMvc.perform(get("/api/personeller")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void muhasebeOdemeVeIadeAkisiCalismali() throws Exception {
+        if (personelRepository.findByPersonelNoIgnoreCase("PRS-MUH1").isEmpty()) {
+            Personel muhasebeci = new Personel(
+                    "Merve", "Hesap", "muhasebe@test.com", "05009998877",
+                    "testmuhasebe", passwordEncoder.encode("123456"),
+                    "PRS-MUH1", "Muhasebe", "Muhasebe Uzmani"
+            );
+            muhasebeci.setRol(com.klu.otel.model.enums.KullaniciRol.MUHASEBE);
+            personelRepository.save(muhasebeci);
+        }
+
+        MvcResult muhLogin = mockMvc.perform(post("/api/auth/giris")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"kimlik":"PRS-MUH1","sifre":"123456"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        String muhasebeToken = objectMapper.readTree(muhLogin.getResponse().getContentAsString()).get("token").asText();
+
+        MvcResult odaRes = mockMvc.perform(post("/api/odalar")
+                        .header("Authorization", "Bearer " + personelToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"odaNumarasi":"975","odaTipi":"STANDART","kapasite":2,"gecelikFiyat":1500.00,"kat":1}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long odaId = objectMapper.readTree(odaRes.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult musteriRes = mockMvc.perform(post("/api/auth/kayit")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"ad":"Kerem","soyad":"Mali","eposta":"kerem.mali@test.com","telefon":"05334445566","kullaniciAdi":"keremmali","sifre":"123456"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String musteriToken = objectMapper.readTree(musteriRes.getResponse().getContentAsString()).get("token").asText();
+
+        LocalDate giris = LocalDate.now().plusDays(4);
+        LocalDate cikis = giris.plusDays(2);
+        MvcResult rezRes = mockMvc.perform(post("/api/rezervasyonlar")
+                        .header("Authorization", "Bearer " + musteriToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"odaId":%d,"girisTarihi":"%s","cikisTarihi":"%s","kisiSayisi":1}
+                                """.formatted(odaId, giris, cikis)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long rezId = objectMapper.readTree(rezRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Muhasebeci rezervasyonlari ve odemeleri listeleyebilmeli, odeme alabilmeli ve iade edebilmeli
+        mockMvc.perform(get("/api/rezervasyonlar")
+                        .header("Authorization", "Bearer " + muhasebeToken))
+                .andExpect(status().isOk());
+
+        MvcResult odemeRes = mockMvc.perform(post("/api/odemeler")
+                        .header("Authorization", "Bearer " + muhasebeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"rezervasyonId":%d,"tutar":1000.00,"odemeYontemi":"NAKIT","aciklama":"Muhasebe tahsilati"}
+                                """.formatted(rezId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.odemeDurumu").value("KISMI"))
+                .andReturn();
+        long odemeId = objectMapper.readTree(odemeRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(get("/api/odemeler")
+                        .header("Authorization", "Bearer " + muhasebeToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/odemeler/" + odemeId + "/iade")
+                        .header("Authorization", "Bearer " + muhasebeToken)
+                        .param("aciklama", "Muhasebe iadesi"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.odemeDurumu").value("IADE_EDILDI"));
     }
 }
