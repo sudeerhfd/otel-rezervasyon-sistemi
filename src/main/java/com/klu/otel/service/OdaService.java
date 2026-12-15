@@ -109,10 +109,15 @@ public class OdaService {
     public OdaYaniti odaDurumGuncelle(Long odaId, OdaDurumGuncelleIstegi istek) {
         BaseRoom oda = odaBul(odaId);
         var kim = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        var temizlikDurumlari = java.util.Set.of(OdaDurum.MUSAIT, OdaDurum.TEMIZLIKTE, OdaDurum.BAKIMDA);
-        if (kim != null && kim.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_KAT_GOREVLISI"))
-                && (!temizlikDurumlari.contains(istek.durum()) || !temizlikDurumlari.contains(oda.getDurum()))) {
-            throw new org.springframework.security.access.AccessDeniedException("Kat gorevlisi yalnizca temizlik/bakim durumunu degistirebilir.");
+        boolean katGorevlisi = kim != null && kim.getAuthorities().stream().anyMatch(x -> x.getAuthority().equals("ROLE_KAT_GOREVLISI"));
+        if (katGorevlisi) {
+            var izinli = java.util.Set.of(OdaDurum.MUSAIT, OdaDurum.TEMIZLIKTE, OdaDurum.BAKIMDA);
+            if (!izinli.contains(istek.durum())) {
+                throw new IsKuraliIhlaliException("Kat gorevlisi odayi yalnizca temiz (MUSAIT), kirli (TEMIZLIKTE) veya BAKIMDA yapabilir.");
+            }
+            if (oda.getDurum() == OdaDurum.REZERVE || (oda.getDurum() == OdaDurum.DOLU && istek.durum() != OdaDurum.TEMIZLIKTE)) {
+                throw new IsKuraliIhlaliException("Rezervasyonlu veya dolu odanin durumu temizlik disinda degistirilemez.");
+            }
         }
         if (istek.durum() != OdaDurum.DOLU && rezervasyonRepository.odadaAktifRezervasyonVarMi(
                 odaId, List.of(RezervasyonDurum.KONAKLAMADA))) {

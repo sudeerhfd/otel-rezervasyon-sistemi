@@ -181,6 +181,8 @@ async function gorunumuGuncelle() {
         }[state.user.rol] || [];
         document.querySelectorAll('#staff-tabs .subnav-btn').forEach(b => b.classList.toggle('hidden', !sekmeler.includes(b.dataset.stab)));
         document.querySelector(`#staff-tabs [data-stab="${sekmeler[0]}"]`)?.click();
+        document.querySelectorAll('[onclick="acYeniOdaModal()"]').forEach(b => b.classList.toggle('hidden', !izinli('ADMIN')));
+        document.querySelectorAll('[onclick="acYeniMusteriModal()"], [onclick="acPersonelRezervasyonModal()"]').forEach(b => b.classList.toggle('hidden', !izinli('ADMIN', 'RESEPSIYONIST')));
         const yukleyiciler = { rooms: yuklePersonelOdalar, reservations: yuklePersonelRezervasyonlar,
             customers: yuklePersonelMusteriler, payments: yuklePersonelOdemeler, logs: yukleIslemLoglari };
         await Promise.all(sekmeler.map(s => yukleyiciler[s]()));
@@ -670,17 +672,19 @@ async function yuklePersonelOdalar() {
             <td>${durumBadge(o.durum)}</td>
             <td style="max-width:220px;font-size:0.8rem">${esc(o.ozellikler || '')}</td>
             <td class="action-group">
-                <button class="btn btn-outline btn-sm" data-action="oda-duzenle" data-id="${esc(o.id)}">Düzenle</button>
-                <select class="btn-sm" data-change="oda-durum" data-id="${esc(o.id)}">
+                ${izinli('ADMIN') ? `<button class="btn btn-outline btn-sm" data-action="oda-duzenle" data-id="${esc(o.id)}">Düzenle</button>` : ''}
+                ${izinli('ADMIN', 'KAT_GOREVLISI') ? `<select class="btn-sm" data-change="oda-durum" data-id="${esc(o.id)}">
                     <option value="">Durum Seç...</option>
-                    ${['MUSAIT','REZERVE','DOLU','TEMIZLIKTE','BAKIMDA'].map(d => `<option value="${esc(d)}" ${o.durum===d?'disabled':''}>${esc(d)}</option>`).join('')}
-                </select>
-                <button class="btn btn-danger btn-sm" data-action="oda-sil" data-id="${esc(o.id)}" data-oda-no="${esc(o.odaNumarasi)}">Sil</button>
+                    ${(izinli('KAT_GOREVLISI') ? ['MUSAIT','TEMIZLIKTE','BAKIMDA'] : ['MUSAIT','REZERVE','DOLU','TEMIZLIKTE','BAKIMDA']).map(d => `<option value="${esc(d)}" ${o.durum===d?'disabled':''}>${esc(d)}</option>`).join('')}
+                </select>` : ''}
+                ${izinli('ADMIN') ? `<button class="btn btn-danger btn-sm" data-action="oda-sil" data-id="${esc(o.id)}" data-oda-no="${esc(o.odaNumarasi)}">Sil</button>` : ''}
             </td>
         </tr>`).join('')}
         </tbody>
     </table>`;
 }
+
+const izinli = (...roller) => roller.includes(state.user?.rol);
 
 function istatistikCiz() {
     const odalar = state.roomsCache || [];
@@ -852,10 +856,11 @@ async function yuklePersonelRezervasyonlar() {
         <thead><tr><th>Kod</th><th>Müşteri</th><th>Oda</th><th>Tarih</th><th>Toplam / Kalan</th><th>Ödeme</th><th>Durum</th><th>İşlemler</th></tr></thead>
         <tbody>
         ${liste.map(r => {
-            const checkInAcik = !r.tarihiGecmis && r.durum === 'ONAYLANDI';
-            const checkOutAcik = r.durum === 'KONAKLAMADA';
-            const odemeAlAcik = r.durum !== 'IPTAL_EDILDI' && r.durum !== 'TAMAMLANDI' && r.kalanTutar > 0 && (!r.tarihiGecmis || r.durum === 'KONAKLAMADA');
-            const iptalAcik = !r.tarihiGecmis && (r.durum === 'BEKLEMEDE' || r.durum === 'ONAYLANDI');
+            const yonetim = izinli('ADMIN', 'RESEPSIYONIST');
+            const checkInAcik = yonetim && !r.tarihiGecmis && r.durum === 'ONAYLANDI';
+            const checkOutAcik = yonetim && r.durum === 'KONAKLAMADA';
+            const odemeAlAcik = izinli('ADMIN', 'MUHASEBE') && r.durum !== 'IPTAL_EDILDI' && r.durum !== 'TAMAMLANDI' && r.kalanTutar > 0 && (!r.tarihiGecmis || r.durum === 'KONAKLAMADA');
+            const iptalAcik = yonetim && !r.tarihiGecmis && (r.durum === 'BEKLEMEDE' || r.durum === 'ONAYLANDI');
             return `<tr>
             <td><strong>${esc(r.rezervasyonKodu)}</strong></td>
             <td>${esc(r.musteriAdSoyad)}<br><small style="color:var(--muted)">${esc(r.musteriNo)}</small></td>
